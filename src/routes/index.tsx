@@ -128,7 +128,22 @@ function IndexInner() {
       </header>
 
       {isBod ? (
-        <BodDashboard />
+        <Tabs defaultValue="bod-dashboard">
+          <TabsList className="mb-6 flex h-10 w-full overflow-x-auto overflow-y-hidden p-1 sm:w-auto sm:flex-nowrap">
+            <TabsTrigger value="bod-dashboard" className="py-2 text-xs sm:py-1.5 sm:text-sm">
+              <LayoutDashboard className="mr-1.5 size-3.5 sm:size-4" /> BOD Dashboard
+            </TabsTrigger>
+            <TabsTrigger value="vendors" className="py-2 text-xs sm:py-1.5 sm:text-sm">
+              <Truck className="mr-1.5 size-3.5 sm:size-4" /> Vendors
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="bod-dashboard">
+            <BodDashboard />
+          </TabsContent>
+          <TabsContent value="vendors">
+            <VendorSection vendorSubTab={vendorSubTab} setVendorSubTab={setVendorSubTab} />
+          </TabsContent>
+        </Tabs>
       ) : (
         <Tabs defaultValue="sales">
           <TabsList className="mb-6 flex h-10 w-full overflow-x-auto overflow-y-hidden p-1 sm:w-auto sm:flex-nowrap">
@@ -260,32 +275,7 @@ function IndexInner() {
         )}
         {isAdmin && (
           <TabsContent value="vendors">
-            <div className="flex flex-nowrap gap-1 overflow-x-auto overflow-y-hidden border-b border-border/60 pb-2 mb-4">
-              <Button variant={vendorSubTab === "dashboard" ? "default" : "ghost"} size="sm" onClick={() => setVendorSubTab("dashboard")} className="h-8 text-xs sm:text-sm">
-                <LayoutDashboard className="mr-1 size-3.5" /> Dashboard
-              </Button>
-              <Button variant={vendorSubTab === "master" ? "default" : "ghost"} size="sm" onClick={() => setVendorSubTab("master")} className="h-8 text-xs sm:text-sm">
-                <Users className="mr-1 size-3.5" /> Master
-              </Button>
-              <Button variant={vendorSubTab === "ledger" ? "default" : "ghost"} size="sm" onClick={() => setVendorSubTab("ledger")} className="h-8 text-xs sm:text-sm">
-                <BookOpen className="mr-1 size-3.5" /> Ledger
-              </Button>
-              <Button variant={vendorSubTab === "payments" ? "default" : "ghost"} size="sm" onClick={() => setVendorSubTab("payments")} className="h-8 text-xs sm:text-sm">
-                <CreditCard className="mr-1 size-3.5" /> Payments
-              </Button>
-              <Button variant={vendorSubTab === "returns" ? "default" : "ghost"} size="sm" onClick={() => setVendorSubTab("returns")} className="h-8 text-xs sm:text-sm">
-                <RotateCcw className="mr-1 size-3.5" /> Returns
-              </Button>
-              <Button variant={vendorSubTab === "reports" ? "default" : "ghost"} size="sm" onClick={() => setVendorSubTab("reports")} className="h-8 text-xs sm:text-sm">
-                <FileText className="mr-1 size-3.5" /> Reports
-              </Button>
-            </div>
-            {vendorSubTab === "dashboard" && <VendorDashboard />}
-            {vendorSubTab === "master" && <VendorMaster />}
-            {vendorSubTab === "ledger" && <VendorLedger />}
-            {vendorSubTab === "payments" && <VendorPayments />}
-            {vendorSubTab === "returns" && <PurchaseReturns />}
-            {vendorSubTab === "reports" && <VendorReports />}
+            <VendorSection vendorSubTab={vendorSubTab} setVendorSubTab={setVendorSubTab} />
           </TabsContent>
         )}
         <TabsContent value="transfers">
@@ -329,6 +319,45 @@ function IndexInner() {
         </span>
       </div>
     </main>
+  );
+}
+
+function VendorSection({
+  vendorSubTab,
+  setVendorSubTab,
+}: {
+  vendorSubTab: string;
+  setVendorSubTab: (v: string) => void;
+}) {
+  return (
+    <div>
+      <div className="flex flex-nowrap gap-1 overflow-x-auto overflow-y-hidden border-b border-border/60 pb-2 mb-4">
+        <Button variant={vendorSubTab === "dashboard" ? "default" : "ghost"} size="sm" onClick={() => setVendorSubTab("dashboard")} className="h-8 text-xs sm:text-sm">
+          <LayoutDashboard className="mr-1 size-3.5" /> Dashboard
+        </Button>
+        <Button variant={vendorSubTab === "master" ? "default" : "ghost"} size="sm" onClick={() => setVendorSubTab("master")} className="h-8 text-xs sm:text-sm">
+          <Users className="mr-1 size-3.5" /> Master
+        </Button>
+        <Button variant={vendorSubTab === "ledger" ? "default" : "ghost"} size="sm" onClick={() => setVendorSubTab("ledger")} className="h-8 text-xs sm:text-sm">
+          <BookOpen className="mr-1 size-3.5" /> Ledger
+        </Button>
+        <Button variant={vendorSubTab === "payments" ? "default" : "ghost"} size="sm" onClick={() => setVendorSubTab("payments")} className="h-8 text-xs sm:text-sm">
+          <CreditCard className="mr-1 size-3.5" /> Payments
+        </Button>
+        <Button variant={vendorSubTab === "returns" ? "default" : "ghost"} size="sm" onClick={() => setVendorSubTab("returns")} className="h-8 text-xs sm:text-sm">
+          <RotateCcw className="mr-1 size-3.5" /> Returns
+        </Button>
+        <Button variant={vendorSubTab === "reports" ? "default" : "ghost"} size="sm" onClick={() => setVendorSubTab("reports")} className="h-8 text-xs sm:text-sm">
+          <FileText className="mr-1 size-3.5" /> Reports
+        </Button>
+      </div>
+      {vendorSubTab === "dashboard" && <VendorDashboard />}
+      {vendorSubTab === "master" && <VendorMaster />}
+      {vendorSubTab === "ledger" && <VendorLedger />}
+      {vendorSubTab === "payments" && <VendorPayments />}
+      {vendorSubTab === "returns" && <PurchaseReturns />}
+      {vendorSubTab === "reports" && <VendorReports />}
+    </div>
   );
 }
 
