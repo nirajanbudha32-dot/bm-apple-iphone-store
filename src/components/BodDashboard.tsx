@@ -160,7 +160,7 @@ function Kpi({
             {label}
           </p>
           <p
-            className={`mt-1 text-[22px] font-bold leading-tight tracking-tight ${isLoading ? "animate-pulse" : ""}`}
+            className={`mt-1 text-lg sm:text-[22px] font-bold leading-tight tracking-tight ${isLoading ? "animate-pulse" : ""}`}
           >
             {value}
           </p>
@@ -298,10 +298,18 @@ const NoData = ({ msg }: { msg?: string }) => (
   <p className="py-8 text-center text-xs text-muted-foreground">{msg || "No data available."}</p>
 );
 
-const DataTable = ({ children, className = "" }: { children: any; className?: string }) => (
+const DataTable = ({
+  children,
+  className = "",
+  minWidth = "min-w-[600px] sm:min-w-[800px]",
+}: {
+  children: any;
+  className?: string;
+  minWidth?: string;
+}) => (
   <Card className={`overflow-hidden p-0 rounded-xl border border-border/50 shadow-sm ${className}`}>
-    <div className="max-h-[50vh] sm:max-h-[60vh] overflow-auto bod-table-scroll">
-      <table className="w-full min-w-[600px] sm:min-w-[800px] text-[11px] sm:text-xs">
+    <div className="max-h-[50vh] sm:max-h-[60vh] overflow-auto">
+      <table className={`w-full ${minWidth} text-[11px] sm:text-xs`}>
         {children}
       </table>
     </div>
@@ -310,14 +318,14 @@ const DataTable = ({ children, className = "" }: { children: any; className?: st
 
 const Th = ({ children, className = "" }: { children: any; className?: string }) => (
   <th
-    className={`p-2.5 sm:p-3 bg-slate-50 dark:bg-slate-800/80 text-[10px] uppercase tracking-wider font-semibold text-muted-foreground ${className}`}
+    className={`p-2 sm:p-2.5 bg-slate-50 dark:bg-slate-800/80 text-[10px] uppercase tracking-wider font-semibold text-muted-foreground sticky top-0 z-10 ${className}`}
   >
     {children}
   </th>
 );
 const ThR = ({ children, className = "" }: { children: any; className?: string }) => (
   <th
-    className={`p-2.5 sm:p-3 bg-slate-50 dark:bg-slate-800/80 text-[10px] uppercase tracking-wider font-semibold text-muted-foreground text-right ${className}`}
+    className={`p-2 sm:p-2.5 bg-slate-50 dark:bg-slate-800/80 text-[10px] uppercase tracking-wider font-semibold text-muted-foreground text-right sticky top-0 z-10 ${className}`}
   >
     {children}
   </th>
@@ -923,7 +931,7 @@ function TabOverview({
             </Button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {(period === "custom" || dateFrom || dateTo) && (
               <div className="flex items-center gap-2">
                 <Input
@@ -1114,14 +1122,14 @@ function TabOverview({
                   nameKey="name"
                   cx="50%"
                   cy="50%"
-                  outerRadius={80}
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  outerRadius={75}
                 >
                   {o.paymentBreakdown.map((_: any, i: number) => (
                     <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
                   ))}
                 </Pie>
                 <Tooltip content={<CustomTooltip formatter={(v: number) => money(v)} />} />
+              <Legend wrapperStyle={{ fontSize: 11 }} />
               </PieChart>
             </ResponsiveContainer>
           </ChartCard>
@@ -1491,14 +1499,14 @@ function TabSales({ sales, salesHeaders, stockLots, saleAllocations, salesReturn
                   nameKey="name"
                   cx="50%"
                   cy="50%"
-                  outerRadius={80}
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  outerRadius={75}
                 >
                   {a.categoryBreakdown.map((_: any, i: number) => (
                     <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
                   ))}
                 </Pie>
                 <Tooltip content={<CustomTooltip formatter={(v: number) => money(v)} />} />
+              <Legend wrapperStyle={{ fontSize: 11 }} />
               </PieChart>
             </ResponsiveContainer>
           ) : (
@@ -1517,14 +1525,14 @@ function TabSales({ sales, salesHeaders, stockLots, saleAllocations, salesReturn
                   nameKey="name"
                   cx="50%"
                   cy="50%"
-                  outerRadius={80}
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  outerRadius={75}
                 >
                   {a.paymentBreakdown.map((_: any, i: number) => (
                     <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
                   ))}
                 </Pie>
                 <Tooltip content={<CustomTooltip formatter={(v: number) => money(v)} />} />
+              <Legend wrapperStyle={{ fontSize: 11 }} />
               </PieChart>
             </ResponsiveContainer>
           ) : (
@@ -1853,14 +1861,14 @@ function TabPurchases({ purchaseHeaders, purchaseItems, purchaseReturns }: any) 
                   nameKey="name"
                   cx="50%"
                   cy="50%"
-                  outerRadius={80}
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  outerRadius={75}
                 >
                   {a.categoryBreakdown.map((_: any, i: number) => (
                     <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
                   ))}
                 </Pie>
                 <Tooltip content={<CustomTooltip formatter={(v: number) => money(v)} />} />
+              <Legend wrapperStyle={{ fontSize: 11 }} />
               </PieChart>
             </ResponsiveContainer>
           ) : (
@@ -2132,7 +2140,7 @@ function TabProfitability({ stock, sales, saleAllocations, stockLots }: any) {
           </div>
         </div>
       </Card>
-      <div className="grid gap-3 grid-cols-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 grid-cols-2 sm:grid-cols-4 lg:grid-cols-4">
         <Kpi label="Revenue" value={money(a.totalRevenue)} icon={DollarSign} />
         <Kpi label="Cost of Goods" value={money(a.totalCost)} icon={PackagePlus} />
         <Kpi label="Net Profit" value={money(a.totalProfit)} icon={TrendingUp} color="emerald" />
@@ -2581,14 +2589,14 @@ function TabInventory({ stock, sales, stockLots, saleAllocations }: any) {
                   nameKey="name"
                   cx="50%"
                   cy="50%"
-                  outerRadius={80}
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  outerRadius={75}
                 >
                   {a.categoryBreakdown.map((_: any, i: number) => (
                     <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
                   ))}
                 </Pie>
                 <Tooltip content={<CustomTooltip />} />
+              <Legend wrapperStyle={{ fontSize: 11 }} />
               </PieChart>
             </ResponsiveContainer>
           ) : (
@@ -2609,8 +2617,8 @@ function TabInventory({ stock, sales, stockLots, saleAllocations }: any) {
               {a.deadStock.length} items
             </span>
           </div>
-          <div className="max-h-[50vh] sm:max-h-[60vh] overflow-auto bod-table-scroll">
-            <table className="w-full text-[11px] sm:text-xs">
+          <div className="max-h-[50vh] sm:max-h-[60vh] overflow-auto">
+            <table className="w-full min-w-[600px] sm:min-w-[800px] text-[11px] sm:text-xs">
               <thead>
                 <tr>
                   <Th>Code</Th>
@@ -2657,8 +2665,8 @@ function TabInventory({ stock, sales, stockLots, saleAllocations }: any) {
               {a.lowStock.length} items
             </span>
           </div>
-          <div className="max-h-[50vh] sm:max-h-[60vh] overflow-auto bod-table-scroll">
-            <table className="w-full text-[11px] sm:text-xs">
+          <div className="max-h-[50vh] sm:max-h-[60vh] overflow-auto">
+            <table className="w-full min-w-[600px] sm:min-w-[800px] text-[11px] sm:text-xs">
               <thead>
                 <tr>
                   <Th>Code</Th>
@@ -2866,7 +2874,7 @@ function TabVendors({ vendors, vendorTransactions, vendorPayments }: any) {
           </div>
         </div>
       </Card>
-      <div className="grid gap-3 grid-cols-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 grid-cols-2 sm:grid-cols-4 lg:grid-cols-4">
         <Kpi label="Total Vendors" value={String(a.vendorData.length)} icon={Users} />
         <Kpi
           label="Total Outstanding"
@@ -2917,14 +2925,14 @@ function TabVendors({ vendors, vendorTransactions, vendorPayments }: any) {
                   nameKey="name"
                   cx="50%"
                   cy="50%"
-                  outerRadius={80}
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  outerRadius={75}
                 >
                   {a.typeBreakdown.map((_: any, i: number) => (
                     <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
                   ))}
                 </Pie>
                 <Tooltip content={<CustomTooltip formatter={(v: number) => money(v)} />} />
+              <Legend wrapperStyle={{ fontSize: 11 }} />
               </PieChart>
             </ResponsiveContainer>
           ) : (
@@ -2948,7 +2956,7 @@ function TabVendors({ vendors, vendorTransactions, vendorPayments }: any) {
       <DataTable>
         <thead>
           <tr>
-            <Th>Code</Th>
+            <Th className="sticky left-0 z-20">Code</Th>
             <Th>Name</Th>
             <Th>Type</Th>
             <ThR>Purchases</ThR>
@@ -2964,8 +2972,8 @@ function TabVendors({ vendors, vendorTransactions, vendorPayments }: any) {
               key={v.id}
               className="border-t border-border/50 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors even:bg-white odd:bg-slate-50/30"
             >
-              <Td className="font-mono">{v.vendorCode}</Td>
-              <Td className="font-medium">{v.vendorName}</Td>
+              <Td className="font-mono sticky left-0 bg-white dark:bg-slate-950">{v.vendorCode}</Td>
+              <Td className="font-medium bg-white dark:bg-slate-950">{v.vendorName}</Td>
               <Td>
                 <Badge variant="outline" className="text-[10px]">
                   {v.vendorType}
@@ -3134,7 +3142,7 @@ function TabCashFlow({ sales, salesHeaders, purchaseHeaders, vendorPayments }: a
           </div>
         </div>
       </Card>
-      <div className="grid gap-3 grid-cols-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 grid-cols-2 sm:grid-cols-4 lg:grid-cols-4">
         <Kpi
           label="Total Inflows"
           value={money(a.totalInflows)}
@@ -3203,14 +3211,14 @@ function TabCashFlow({ sales, salesHeaders, purchaseHeaders, vendorPayments }: a
                   nameKey="name"
                   cx="50%"
                   cy="50%"
-                  outerRadius={80}
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  outerRadius={75}
                 >
                   {a.paymentBreakdown.map((_: any, i: number) => (
                     <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
                   ))}
                 </Pie>
                 <Tooltip content={<CustomTooltip formatter={(v: number) => money(v)} />} />
+              <Legend wrapperStyle={{ fontSize: 11 }} />
               </PieChart>
             </ResponsiveContainer>
           ) : (
@@ -3277,7 +3285,7 @@ function TabCashFlow({ sales, salesHeaders, purchaseHeaders, vendorPayments }: a
           </div>
         </Card>
         {a.monthlyFlow.length > 0 && (
-          <DataTable>
+          <DataTable minWidth="min-w-0 sm:min-w-[600px]">
             <thead>
               <tr>
                 <Th>Month</Th>
@@ -3560,14 +3568,14 @@ function TabStores({ stock, sales, salesHeaders, purchaseHeaders, stockLots, sal
                 nameKey="name"
                 cx="50%"
                 cy="50%"
-                outerRadius={80}
-                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                outerRadius={75}
               >
                 {stores.map((_: any, i: number) => (
                   <Cell key={i} fill={STORE_COLORS[i % STORE_COLORS.length]} />
                 ))}
               </Pie>
               <Tooltip content={<CustomTooltip formatter={(v: number) => money(v)} />} />
+              <Legend wrapperStyle={{ fontSize: 11 }} />
             </PieChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -3575,7 +3583,7 @@ function TabStores({ stock, sales, salesHeaders, purchaseHeaders, stockLots, sal
       <DataTable>
         <thead>
           <tr>
-            <Th>Store</Th>
+            <Th className="sticky left-0 z-20">Store</Th>
             <ThR>Stock Items</ThR>
             <ThR>Stock Qty</ThR>
             <ThR>Stock Value</ThR>
@@ -3593,7 +3601,7 @@ function TabStores({ stock, sales, salesHeaders, purchaseHeaders, stockLots, sal
               key={s.name}
               className="border-t border-border/50 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors even:bg-white odd:bg-slate-50/30"
             >
-              <Td className="font-medium">{s.name}</Td>
+              <Td className="font-medium sticky left-0 bg-white dark:bg-slate-950">{s.name}</Td>
               <TdR>{s.stockItems}</TdR>
               <TdR>{s.stockQty}</TdR>
               <TdR>{money(s.stockValue)}</TdR>
@@ -3614,7 +3622,7 @@ function TabStores({ stock, sales, salesHeaders, purchaseHeaders, stockLots, sal
         </tbody>
         <tfoot>
           <tr className="border-t border-border font-semibold bg-slate-100 dark:bg-slate-800">
-            <Td>Grand Total</Td>
+            <Td className="sticky left-0 bg-slate-100 dark:bg-slate-800">Grand Total</Td>
             <TdR>{g.stockItems}</TdR>
             <TdR>{g.stockQty}</TdR>
             <TdR>{money(g.stockValue)}</TdR>

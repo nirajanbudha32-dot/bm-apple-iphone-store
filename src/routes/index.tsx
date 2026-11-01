@@ -302,19 +302,21 @@ function IndexInner() {
           bottom: 0,
           left: 0,
           right: 0,
-          height: "28px",
+          minHeight: "28px",
           background: "#1A1A2E",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           zIndex: 50,
           borderTop: "1px solid #2A2A4E",
+          padding: "4px 8px",
+          textAlign: "center",
         }}
       >
-        <span style={{ fontSize: "10px", color: "#8888AA", letterSpacing: "0.3px" }}>
-          © 2026 BM Electronic. All Rights Reserved.&nbsp;&nbsp;|&nbsp;&nbsp;
-          BM Store v1.0.0&nbsp;&nbsp;|&nbsp;&nbsp;
-          Birendranagar, Surkhet, Nepal&nbsp;&nbsp;|&nbsp;&nbsp;
+        <span style={{ fontSize: "10px", color: "#8888AA", letterSpacing: "0.3px", lineHeight: 1.4 }}>
+          © 2026 BM Electronic. All Rights Reserved.
+          <span className="hidden sm:inline">&nbsp;&nbsp;|&nbsp;&nbsp;BM Store v1.0.0&nbsp;&nbsp;|&nbsp;&nbsp;Birendranagar, Surkhet, Nepal&nbsp;&nbsp;|&nbsp;&nbsp;</span>
+          <span className="sm:hidden">&nbsp;&nbsp;|&nbsp;&nbsp;</span>
           Unauthorized use of this software is prohibited.
         </span>
       </div>
