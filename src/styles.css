@@ -141,7 +141,26 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
+
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Subtle Apple-style scrollbars for horizontal tab bars and dense tables */
+.no-scrollbar-thin::-webkit-scrollbar {
+  height: 5px;
+  width: 5px;
+}
+.no-scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.no-scrollbar-thin::-webkit-scrollbar-thumb {
+  background: color-mix(in oklch, var(--color-muted-foreground) 28%, transparent);
+  border-radius: 9999px;
 }
 
 /* BOD Dashboard mobile improvements */

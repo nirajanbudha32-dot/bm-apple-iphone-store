@@ -97,8 +97,8 @@ export function formatShortDate(d: string): string {
   const parts = cd.split("-");
   if (parts.length < 3) return cd;
   const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const mIndex = parseInt(parts[1], 10) - 1;
-  const day = parseInt(parts[2], 10);
+  const mIndex = parseInt(parts[1] ?? "1", 10) - 1;
+  const day = parseInt(parts[2] ?? "1", 10);
   return `${monthNames[mIndex] || parts[1]} ${day}`;
 }
 const shortMonth = formatShortDate;

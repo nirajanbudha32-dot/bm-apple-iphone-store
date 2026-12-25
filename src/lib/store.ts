@@ -856,6 +856,10 @@ export function useStore() {
   return snapshot;
 }
 
+export async function reloadStore() {
+  return reload();
+}
+
 export async function nextInvoiceNo(): Promise<string> {
   const { data, error } = await supabase.rpc("next_invoice_no");
   if (error) throw new Error(`Failed to generate invoice number: ${error.message}`);
@@ -1413,6 +1417,7 @@ async function rollbackPurchaseItems(
     itemName: string;
     lotNo: string;
   }[],
+  revertStock: boolean = false,
 ) {
   console.warn(
     "[store] Rolling back purchase header",
@@ -1426,25 +1431,27 @@ async function rollbackPurchaseItems(
       await supabase.from("stock_lots").delete().eq("purchase_id", pi.itemId);
       await supabase.from("purchase_item_imeis").delete().eq("purchase_item_id", pi.itemId);
       await supabase.from("purchase_items").delete().eq("id", pi.itemId);
-      await applyStockDelta(
-        {
-          billNo: "",
-          date: "",
-          supplier: "",
-          itemCode: pi.itemCode,
-          itemName: pi.itemName,
-          category: "",
-          subCategory: "",
-          brand: "",
-          model: "",
-          qty: pi.qty,
-          rate: 0,
-          amount: 0,
-          paymentMethod: "Cash",
-          note: "",
-        },
-        -pi.qty,
-      );
+      if (revertStock) {
+        await applyStockDelta(
+          {
+            billNo: "",
+            date: "",
+            supplier: "",
+            itemCode: pi.itemCode,
+            itemName: pi.itemName,
+            category: "",
+            subCategory: "",
+            brand: "",
+            model: "",
+            qty: pi.qty,
+            rate: 0,
+            amount: 0,
+            paymentMethod: "Cash",
+            note: "",
+          },
+          -pi.qty,
+        );
+      }
     } catch (err) {
       console.error("[store] rollbackPurchaseItems failed for item:", pi.itemName, err);
     }
@@ -1512,11 +1519,53 @@ export async function recordVendorTxnSafe(params: {
   }
 }
 
+async function ensureStockCatalogItemZeroQty(
+  item: Omit<PurchaseItem, "id" | "purchaseHeaderId">,
+  storeId: string | null,
+): Promise<string> {
+  if (item.itemCode) return item.itemCode;
+  const trimmedName = item.itemName.trim();
+  if (!trimmedName) return "";
+
+  let lookup = supabase.from("stock").select("code").ilike("name", trimmedName).limit(1);
+  if (storeId) lookup = lookup.eq("store_id", storeId);
+  const { data: existing } = await lookup.maybeSingle();
+  if (existing && (existing as Record<string, unknown>)["code"]) {
+    return (existing as Record<string, unknown>)["code"] as string;
+  }
+
+  let finalCode = "";
+  if (storeId) {
+    const { data: codeRes } = await supabase.rpc("next_stock_code_for_store", { p_store_id: storeId });
+    if (codeRes) finalCode = String(codeRes);
+  }
+  if (!finalCode) finalCode = await getNextStockCode();
+
+  if (storeId) {
+    await supabase.from("stock").insert({
+      code: finalCode,
+      name: trimmedName,
+      category: item.category || "General",
+      sub_category: item.subCategory || "",
+      brand: item.brand || "",
+      sub_brand: "",
+      model: item.model || "",
+      unit: item.unit || "PCS",
+      qty: 0,
+      purchase_price: item.rate,
+      selling_price: 0,
+      store_id: storeId,
+    });
+  }
+  return finalCode;
+}
+
 export async function addPurchaseHeader(
   header: Omit<PurchaseHeader, "id" | "createdAt">,
   items: Omit<PurchaseItem, "id" | "purchaseHeaderId">[],
   imeisByItem: Record<number, string[]>,
   destinationStoreId?: string,
+  updateStock: boolean = false,
 ): Promise<{ error?: string; headerId?: string }> {
   const opKey = `addPurchaseHeader:${header.purchaseNo}`;
   if (!acquireOp(opKey)) return { error: "Operation already in progress" };
@@ -1580,33 +1629,39 @@ export async function addPurchaseHeader(
     for (let i = 0; i < items.length; i++) {
       const item = items[i]!;
 
-      const stockResult = await applyStockDelta(
-        {
-          billNo: header.purchaseNo,
-          date: header.date,
-          supplier: header.supplierName,
-          itemCode: item.itemCode,
-          itemName: item.itemName,
-          category: item.category,
-          subCategory: item.subCategory,
-          brand: item.brand,
-          model: item.model,
-          qty: item.qty,
-          rate: item.rate,
-          amount: item.amount,
-          paymentMethod: header.paymentMethod,
-          note: "",
-        },
-        item.qty,
-      );
-      if (stockResult.error) {
-        await rollbackPurchaseItems(headerId, processedItems);
-        return { error: stockResult.error };
+      let resolvedItemCode = item.itemCode;
+      if (updateStock) {
+        const stockResult = await applyStockDelta(
+          {
+            billNo: header.purchaseNo,
+            date: header.date,
+            supplier: header.supplierName,
+            itemCode: item.itemCode,
+            itemName: item.itemName,
+            category: item.category,
+            subCategory: item.subCategory,
+            brand: item.brand,
+            model: item.model,
+            qty: item.qty,
+            rate: item.rate,
+            amount: item.amount,
+            paymentMethod: header.paymentMethod,
+            note: "",
+          },
+          item.qty,
+        );
+        if (stockResult.error) {
+          await rollbackPurchaseItems(headerId, processedItems, updateStock);
+          return { error: stockResult.error };
+        }
+        resolvedItemCode = stockResult.itemCode || item.itemCode;
+      } else {
+        // VAT / IRD bill header only: ensure product catalog entry exists at qty 0 without adding stock
+        resolvedItemCode = await ensureStockCatalogItemZeroQty(item, targetStoreId);
       }
-      const resolvedItemCode = stockResult.itemCode || item.itemCode;
 
       let lotNo = item.lotNo?.trim();
-      if (!lotNo) {
+      if (!lotNo && updateStock) {
         try {
           const { data: lotNoResult, error: lotErr } = await supabase.rpc("next_lot_no");
           if (!lotErr && lotNoResult) {
@@ -1640,14 +1695,14 @@ export async function addPurchaseHeader(
           vat_rate: item.vatRate,
           vat_amount: item.vatAmount,
           total: item.total,
-          lot_no: lotNo,
+          lot_no: lotNo || "",
           store_id: targetStoreId,
         })
         .select("id")
         .single();
 
       if (itemErr) {
-        await rollbackPurchaseItems(headerId, processedItems);
+        await rollbackPurchaseItems(headerId, processedItems, updateStock);
         return { error: `Failed to save item ${item.itemName}: ${itemErr.message}` };
       }
 
@@ -1662,25 +1717,27 @@ export async function addPurchaseHeader(
         }));
         const { error: imeiErr } = await supabase.from("purchase_item_imeis").insert(imeiRows);
         if (imeiErr) {
-          await rollbackPurchaseItems(headerId, processedItems);
+          await rollbackPurchaseItems(headerId, processedItems, updateStock);
           return { error: `Failed to save IMEIs for ${item.itemName}: ${imeiErr.message}` };
         }
       }
 
-      const { error: lotInsertErr } = await supabase.from("stock_lots").insert({
-        lot_no: lotNo,
-        purchase_id: itemId,
-        item_code: resolvedItemCode,
-        item_name: item.itemName,
-        date: header.date,
-        supplier: header.supplierName,
-        qty: item.qty,
-        purchase_price: item.rate,
-        store_id: targetStoreId,
-      });
+      if (updateStock) {
+        const { error: lotInsertErr } = await supabase.from("stock_lots").insert({
+          lot_no: lotNo,
+          purchase_id: itemId,
+          item_code: resolvedItemCode,
+          item_name: item.itemName,
+          date: header.date,
+          supplier: header.supplierName,
+          qty: item.qty,
+          purchase_price: item.rate,
+          store_id: targetStoreId,
+        });
 
-      if (lotInsertErr) {
-        console.warn("[store] Stock lot insert warning for " + item.itemName, lotInsertErr.message);
+        if (lotInsertErr) {
+          console.warn("[store] Stock lot insert warning for " + item.itemName, lotInsertErr.message);
+        }
       }
 
       processedItems.push({
@@ -1688,7 +1745,7 @@ export async function addPurchaseHeader(
         itemCode: resolvedItemCode,
         qty: item.qty,
         itemName: item.itemName,
-        lotNo,
+        lotNo: lotNo || "",
       });
     }
 
@@ -1810,17 +1867,19 @@ export async function deletePurchaseHeader(id: string): Promise<{ error?: string
     const items = state.purchaseItems.filter((pi) => pi.purchaseHeaderId === id);
     for (const item of items) {
       const lots = state.stockLots.filter((l) => l.purchaseId === item.id);
-      for (const lot of lots) {
-        try {
-          await supabase.from("stock_lots").delete().eq("id", lot.id);
-        } catch (err) {
-          console.error("[store] deletePurchaseHeader lot delete failed:", err);
+      if (lots.length > 0) {
+        for (const lot of lots) {
+          try {
+            await supabase.from("stock_lots").delete().eq("id", lot.id);
+          } catch (err) {
+            console.error("[store] deletePurchaseHeader lot delete failed:", err);
+          }
         }
-      }
-      try {
-        await supabase.rpc("adjust_stock_by_code", { p_code: item.itemCode, p_delta: -item.qty });
-      } catch (err) {
-        console.error("[store] deletePurchaseHeader stock adjust failed:", err);
+        try {
+          await supabase.rpc("adjust_stock_by_code", { p_code: item.itemCode, p_delta: -item.qty });
+        } catch (err) {
+          console.error("[store] deletePurchaseHeader stock adjust failed:", err);
+        }
       }
       try {
         await supabase.from("purchase_item_imeis").delete().eq("purchase_item_id", item.id);

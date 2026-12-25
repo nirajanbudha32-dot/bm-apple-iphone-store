@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { BarChart3, Boxes, History, LogOut, PackageMinus, PackagePlus, ReceiptText, RotateCcw, Shield, ShieldAlert, TrendingUp, Truck, Users, LayoutDashboard, BookOpen, CreditCard, FileText, Building2, Warehouse, ArrowRightLeft } from "lucide-react";
+import { BarChart3, Boxes, History, LogOut, PackageCheck, PackageMinus, PackagePlus, ReceiptText, RotateCcw, Shield, ShieldAlert, TrendingUp, Truck, Users, LayoutDashboard, BookOpen, CreditCard, FileText, Building2, Warehouse, ArrowRightLeft } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +29,7 @@ import { WarehouseView } from "@/components/WarehouseView";
 import { AboutPage } from "@/components/AboutPage";
 import { TransferHistory } from "@/components/TransferHistory";
 import { BodDashboard } from "@/components/BodDashboard";
+import { GrnBillingHub } from "@/components/GrnBillingHub";
 import { StoreProvider, useStoreContext } from "@/lib/store-context";
 import { setCurrentStoreIdForStore } from "@/lib/store";
 import { useAuth, AUTH_ENABLED } from "@/lib/auth";
@@ -84,8 +85,8 @@ function IndexInner() {
   const roleLabel = profile?.role === "admin" ? "Admin" : profile?.role === "bod" ? "BOD" : "Salesman";
 
   return (
-    <main className="mx-auto max-w-7xl px-3 py-4 pb-12 sm:px-6 sm:py-8">
-      <header className="mb-6 flex flex-col gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-center sm:justify-between sm:border-b-0 sm:pb-0">
+    <main className="mx-auto max-w-7xl px-3 py-4 pb-16 sm:px-6 sm:py-8">
+      <header className="mb-6 flex flex-col gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <img src="/bm-logo.jpeg" alt="BM Store" className="h-10 w-10 sm:h-12 sm:w-12 rounded-full" />
           <div>
@@ -146,7 +147,7 @@ function IndexInner() {
         </Tabs>
       ) : (
         <Tabs defaultValue="sales">
-          <TabsList className="mb-6 flex h-10 w-full overflow-x-auto overflow-y-hidden p-1 sm:w-auto sm:flex-nowrap">
+          <TabsList className="no-scrollbar-thin mb-6 flex h-10 w-full justify-start overflow-x-auto overflow-y-hidden rounded-xl border border-border/60 bg-muted/60 p-1 backdrop-blur-sm sm:flex-nowrap">
             {isAdmin && (
               <TabsTrigger value="crossstore" className="py-2 text-xs sm:py-1.5 sm:text-sm">
                 <Building2 className="mr-1.5 size-3.5 sm:size-4" /> All Stores
@@ -157,6 +158,9 @@ function IndexInner() {
             </TabsTrigger>
             <TabsTrigger value="purchases" className="py-2 text-xs sm:py-1.5 sm:text-sm">
               <PackagePlus className="mr-1.5 size-3.5 sm:size-4" /> Purchases
+            </TabsTrigger>
+            <TabsTrigger value="grn-billing" className="py-2 text-xs sm:py-1.5 sm:text-sm">
+              <PackageCheck className="mr-1.5 size-3.5 sm:size-4" /> GRN &amp; VAT Bills
             </TabsTrigger>
             <TabsTrigger value="stock" className="py-2 text-xs sm:py-1.5 sm:text-sm">
               <Boxes className="mr-1.5 size-3.5 sm:size-4" /> Stock
@@ -229,6 +233,9 @@ function IndexInner() {
         </TabsContent>
         <TabsContent value="purchases">
           <PurchaseManager />
+        </TabsContent>
+        <TabsContent value="grn-billing">
+          <GrnBillingHub />
         </TabsContent>
         <TabsContent value="stock">
           <StockManager role={isAdmin ? "admin" : "salesman"} />

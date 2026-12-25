@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import { useStore, getTransfers, getTransferItems, LOCATION_LABELS, WAREHOUSE_ID, type StockTransfer, type StockTransferItem } from "@/lib/store";
+import { fetchGrns, type GrnHeaderRow } from "@/lib/grn-billing";
 import { useStoreContext } from "@/lib/store-context";
 import { exportRows } from "@/lib/excel";
 import { money } from "@/lib/utils";
@@ -19,22 +20,27 @@ export function StockInSummary() {
   const [q, setQ] = useState("");
   const [incomingTransfers, setIncomingTransfers] = useState<StockTransfer[]>([]);
   const [transferItemsMap, setTransferItemsMap] = useState<Record<string, StockTransferItem[]>>({});
+  const [postedGrns, setPostedGrns] = useState<GrnHeaderRow[]>([]);
 
   useEffect(() => {
-    async function loadTransfers() {
-      const transfers = await getTransfers();
+    async function loadTransfersAndGrns() {
+      const [transfers, grns] = await Promise.all([
+        getTransfers(),
+        fetchGrns(currentStoreId).catch(() => [] as GrnHeaderRow[]),
+      ]);
       const relevant = transfers.filter((t) => {
         if (currentStoreId) return t.toStoreId === currentStoreId;
         return true;
       });
       setIncomingTransfers(relevant);
+      setPostedGrns(grns.filter((g) => g.status === "posted"));
       const itemsMap: Record<string, StockTransferItem[]> = {};
       for (const t of relevant) {
         itemsMap[t.id] = await getTransferItems(t.id);
       }
       setTransferItemsMap(itemsMap);
     }
-    loadTransfers();
+    loadTransfersAndGrns();
   }, [currentStoreId]);
 
   const purchaseRows = useMemo(() => {
@@ -51,19 +57,18 @@ export function StockInSummary() {
       value: number;
     }[] = [];
 
-    // New purchase_headers + purchase_items
+    // Legacy purchase_headers + purchase_items (only include rows that actually created a stock_lot;
+    // new VAT/IRD-only purchase headers receive stock via GRN instead)
     for (const h of purchaseHeaders) {
       const items = purchaseItems.filter((pi) => pi.purchaseHeaderId === h.id);
       for (const item of items) {
         const lot = stockLots.find(
-          (l) =>
-            l.purchaseId === item.id ||
-            l.lotNo === item.lotNo ||
-            (l.purchaseId === h.id && (l.itemCode === item.itemCode || l.itemName === item.itemName))
+          (l) => l.purchaseId === item.id || l.purchaseId === h.id
         );
+        if (!lot) continue;
         rows.push({
           id: item.id,
-          lotNo: lot?.lotNo || item.lotNo || "-",
+          lotNo: lot.lotNo || item.lotNo || "-",
           date: h.date,
           itemCode: item.itemCode,
           itemName: item.itemName,
@@ -121,8 +126,27 @@ export function StockInSummary() {
       }
     }
 
+    // Posted GRN receipts (accepted qty only; cancelled GRNs excluded)
+    for (const g of postedGrns) {
+      for (const line of g.lines) {
+        if (line.qtyAccepted <= 0) continue;
+        rows.push({
+          id: `grn-${g.id}-${line.id}`,
+          lotNo: line.lotOrBatch || "-",
+          date: g.grnDate,
+          itemCode: line.itemCode,
+          itemName: line.itemName,
+          supplier: `${g.vendorName} (GRN → ${g.storeName})`,
+          billNo: g.grnNumber,
+          qty: line.qtyAccepted,
+          purchasePrice: line.unitCost,
+          value: line.qtyAccepted * line.unitCost,
+        });
+      }
+    }
+
     return rows;
-  }, [purchases, purchaseHeaders, purchaseItems, stockLots, incomingTransfers, transferItemsMap]);
+  }, [purchases, purchaseHeaders, purchaseItems, stockLots, incomingTransfers, transferItemsMap, postedGrns]);
 
   const filtered = useMemo(() => {
     let result = purchaseRows;

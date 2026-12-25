@@ -1,4 +1,4 @@
-import { useMemo, useState, useRef } from "react";
+import { Fragment, useMemo, useState, useRef } from "react";
 import { Download, Trash2, Plus, Check, PackagePlus, Upload, X, Smartphone, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -402,7 +402,7 @@ export function PurchaseManager() {
       }
     }
 
-    toast.success(`Purchase saved with ${purchaseItemsDraft.length} items`);
+    toast.success(`VAT / IRD Purchase bill saved (${purchaseItemsDraft.length} items) — receive stock via GRN`);
     setSelectedVendorId("");
     setSupplierName("");
     setSupplierInvoiceNo("");
@@ -496,7 +496,12 @@ export function PurchaseManager() {
     <div className="space-y-4">
       {/* PURCHASE HEADER FORM */}
       <Card className="p-3 sm:p-4">
-        <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:text-sm">Purchase Header</p>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:text-sm">Purchase Header (VAT / IRD Entry)</p>
+          <Badge variant="outline" className="text-[11px]">
+            VAT / IRD Bill Only — Stock is maintained via GRN
+          </Badge>
+        </div>
         <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 md:grid-cols-4">
           <div>
             <Label className="text-xs sm:text-sm">Date</Label>
@@ -781,8 +786,8 @@ export function PurchaseManager() {
                     return lineVat;
                   });
                   return purchaseItemsDraft.map((item, idx) => (
-                  <>
-                    <tr key={idx} className="border-t border-border">
+                  <Fragment key={`${item.itemCode}-${item.itemName}-${idx}`}>
+                    <tr className="border-t border-border">
                       <td className="p-2">{idx + 1}</td>
                       <td className="p-2 font-medium">
                         {item.itemName}
@@ -823,8 +828,8 @@ export function PurchaseManager() {
                       </td>
                     </tr>
                     {item.imeis.length > 0 && (
-                      <tr key={`${idx}-imeis`} className="border-t border-border bg-muted/30">
-                        <td colSpan={11} className="p-2">
+                      <tr className="border-t border-border bg-muted/30">
+                        <td colSpan={12} className="p-2">
                           <div className="flex flex-wrap gap-1.5">
                             {item.imeis.map((imei, ii) => (
                               <span key={ii} className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-0.5 text-[11px] font-mono">
@@ -839,8 +844,8 @@ export function PurchaseManager() {
                       </tr>
                     )}
                     {expandedItem === idx && item.imeis.length === 0 && (
-                      <tr key={`${idx}-imei-input`} className="border-t border-border bg-muted/30">
-                        <td colSpan={11} className="p-2">
+                      <tr className="border-t border-border bg-muted/30">
+                        <td colSpan={12} className="p-2">
                           <div className="flex items-center gap-2">
                             <Input
                               placeholder="Enter 15-digit IMEI"
@@ -869,7 +874,7 @@ export function PurchaseManager() {
                         </td>
                       </tr>
                     )}
-                  </>
+                  </Fragment>
                   ));
                 })()}
               </tbody>
@@ -1018,8 +1023,9 @@ export function PurchaseManager() {
                     <Button
                       size="icon"
                       variant="ghost"
+                      aria-label={`Delete purchase ${g.header.purchaseNo}`}
                       onClick={() => {
-                        if (window.confirm(`Delete purchase ${g.header.purchaseNo}? This will restore ${g.items.length} item(s) from stock. This cannot be undone.`)) {
+                        if (window.confirm(`Delete purchase ${g.header.purchaseNo}? Any legacy stock lots tied to this purchase (if present) will also be removed. This cannot be undone.`)) {
                           deletePurchaseHeader(g.header.id).then((res) => {
                             if (res.error) toast.error(res.error);
                             else toast.success(`Deleted ${g.header.purchaseNo}`);

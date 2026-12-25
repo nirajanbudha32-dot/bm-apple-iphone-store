@@ -100,7 +100,7 @@ export function exportRows(rows: Record<string, unknown>[], sheetName: string, f
     return clean;
   });
   const ws = XLSX.utils.json_to_sheet(sanitized);
-  const totalColumns = rows.length > 0 ? Object.keys(rows[0]).length : 1;
+  const totalColumns = rows[0] ? Object.keys(rows[0]).length : 1;
   addCopyrightHeader(ws, totalColumns, sheetName);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, sheetName);
